@@ -1,0 +1,315 @@
+.root {
+    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-size: 12px;
+    -fx-text-fill: #dff8ef;
+}
+
+.game-root {
+    -fx-background-color: #071411;
+}
+
+.scene-background {
+    -fx-background-color:
+        radial-gradient(center 43% 46%, radius 68%, #1a3930 0%, #0c211b 58%, #050d0a 100%);
+}
+
+.hud-overlay {
+    -fx-background-color: transparent;
+}
+
+.hud-panel {
+    -fx-background-color: rgba(3, 16, 13, 0.88);
+    -fx-border-color: rgba(100, 235, 198, 0.78);
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-effect: dropshadow(gaussian, rgba(47, 222, 179, 0.13), 14, 0.2, 0, 0);
+}
+
+.hud-title {
+    -fx-text-fill: #78f2cd;
+    -fx-font-family: monospace;
+    -fx-font-size: 13px;
+}
+
+.section-title {
+    -fx-text-fill: #a4dcca;
+    -fx-font-family: monospace;
+    -fx-font-size: 11px;
+}
+
+.survival-line {
+    -fx-text-fill: #a8cdbf;
+    -fx-font-family: monospace;
+}
+
+.progress-bar {
+    -fx-pref-height: 9px;
+    -fx-accent: #65e8bc;
+}
+
+.progress-bar > .track {
+    -fx-background-color: #0a1c16;
+    -fx-border-color: rgba(107, 218, 183, 0.5);
+    -fx-border-width: 1;
+    -fx-background-radius: 0;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: linear-gradient(to right, #39b98f, #a2f9d5);
+    -fx-background-radius: 0;
+}
+
+.phase-panel {
+    -fx-alignment: center;
+}
+
+.phase {
+    -fx-padding: 5 4 5 4;
+    -fx-text-alignment: center;
+    -fx-text-fill: #7ca99a;
+    -fx-background-color: rgba(10, 34, 26, 0.9);
+    -fx-border-color: rgba(87, 190, 155, 0.35);
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+
+.phase .label:first-child {
+    -fx-text-fill: #b6e8d5;
+    -fx-font-family: monospace;
+}
+
+.phase-complete {
+    -fx-border-color: #53c99e;
+}
+
+.phase-current {
+    -fx-background-color: rgba(109, 77, 29, 0.85);
+    -fx-border-color: #f0bf68;
+}
+
+.phase-current .label {
+    -fx-text-fill: #ffe5a2;
+}
+
+.patient-card {
+    -fx-padding: 7;
+    -fx-background-color: rgba(9, 29, 23, 0.92);
+    -fx-border-color: rgba(94, 210, 178, 0.42);
+    -fx-border-radius: 2;
+    -fx-background-radius: 2;
+}
+
+.patient-portrait {
+    -fx-min-width: 42px;
+    -fx-min-height: 50px;
+    -fx-alignment: center;
+    -fx-text-fill: #d5fff0;
+    -fx-font-family: monospace;
+    -fx-background-color: linear-gradient(to bottom right, #327c69, #132c25);
+    -fx-border-color: #71daba;
+}
+
+.patient-details .label {
+    -fx-text-fill: #9dcdbb;
+}
+
+.patient-details .label:first-child {
+    -fx-text-fill: #e2fff3;
+    -fx-font-size: 13px;
+}
+
+.district-map-placeholder {
+    -fx-min-height: 78px;
+    -fx-alignment: center;
+    -fx-text-fill: #66d8b8;
+    -fx-font-family: monospace;
+    -fx-background-color: rgba(9, 38, 29, 0.8);
+    -fx-border-color: rgba(91, 220, 182, 0.4);
+}
+
+.action-card {
+    -fx-min-width: 190px;
+    -fx-padding: 9;
+    -fx-background-color: rgba(3, 16, 13, 0.9);
+    -fx-border-color: rgba(100, 235, 198, 0.62);
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+
+.button {
+    -fx-padding: 6 10 6 10;
+    -fx-text-fill: #c9f8e7;
+    -fx-background-color: #12392d;
+    -fx-border-color: #4bc99c;
+    -fx-border-radius: 2;
+    -fx-background-radius: 2;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #1b5944;
+}
+
+.scene-placeholder {
+    -fx-padding: 10;
+    -fx-text-fill: rgba(177, 229, 208, 0.74);
+    -fx-font-family: monospace;
+    -fx-background-color: rgba(4, 17, 13, 0.55);
+}
+
+.status-message {
+    -fx-padding: 8;
+    -fx-text-fill: #d9eae2;
+    -fx-background-color: rgba(4, 17, 13, 0.82);
+    -fx-border-color: rgba(96, 213, 179, 0.4);
+}
+
+.hud-secondary {
+    -fx-text-fill: #9dcdbb;
+    -fx-font-size: 10px;
+}
+
+.focus-label {
+    -fx-text-fill: #e2fff3;
+    -fx-font-family: monospace;
+    -fx-font-size: 10px;
+}
+
+.patient-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
+.patient-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.patient-scroll .scroll-bar:vertical {
+    -fx-pref-width: 7px;
+    -fx-background-color: rgba(5, 18, 14, 0.7);
+}
+
+.patient-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: #347b65;
+    -fx-background-radius: 2;
+}
+
+.patient-name {
+    -fx-text-fill: #e2fff3;
+    -fx-font-size: 12px;
+}
+
+.patient-critical {
+    -fx-text-fill: #ff8179;
+    -fx-font-family: monospace;
+    -fx-font-size: 9px;
+}
+
+.patient-risk {
+    -fx-text-fill: #f0bf68;
+    -fx-font-family: monospace;
+    -fx-font-size: 9px;
+}
+
+.patient-focused {
+    -fx-border-color: #ff8179;
+    -fx-background-color: rgba(61, 30, 28, 0.9);
+}
+
+.symptom-list {
+    -fx-max-height: 105px;
+}
+
+.symptom-list .label {
+    -fx-text-fill: #a9d8c8;
+    -fx-font-size: 9px;
+}
+
+.hospital-map {
+    -fx-padding: 5;
+    -fx-background-color: rgba(3, 15, 11, 0.84);
+    -fx-border-color: rgba(91, 220, 182, 0.4);
+}
+
+.map-tile {
+    -fx-font-family: monospace;
+    -fx-font-size: 8px;
+    -fx-text-fill: #839b90;
+}
+
+.map-wall {
+    -fx-background-color: #14251e;
+    -fx-text-fill: #62766b;
+}
+
+.map-corridor {
+    -fx-background-color: #203a30;
+    -fx-text-fill: #86aa98;
+}
+
+.map-door {
+    -fx-background-color: #39795f;
+    -fx-text-fill: #e2ffe9;
+}
+
+.map-room {
+    -fx-background-color: #315b48;
+    -fx-text-fill: #d3ffe4;
+}
+
+.map-patient {
+    -fx-background-color: #843c3b;
+    -fx-text-fill: #fff0dc;
+}
+
+.map-staff {
+    -fx-background-color: #287c68;
+    -fx-text-fill: #e1fff1;
+}
+
+.action-panel {
+    -fx-min-height: 155px;
+}
+
+.action-panel .label {
+    -fx-text-fill: #a9d8c8;
+}
+
+.action-panel .section-title {
+    -fx-text-fill: #8af0cf;
+}
+
+.primary-action {
+    -fx-text-fill: #052117;
+    -fx-font-weight: bold;
+    -fx-background-color: #75e9be;
+    -fx-border-color: #a3ffdb;
+}
+
+.primary-action:hover {
+    -fx-background-color: #9af4ce;
+}
+
+.secondary-action {
+    -fx-text-fill: #d1f6e8;
+    -fx-background-color: #12392d;
+    -fx-border-color: #4bc99c;
+}
+
+.secondary-action:hover {
+    -fx-background-color: #1b5944;
+}
+
+.message-alert {
+    -fx-text-fill: #ffc1b5;
+    -fx-border-color: rgba(255, 113, 109, 0.75);
+    -fx-background-color: rgba(58, 20, 20, 0.9);
+}
+
+.message-warning {
+    -fx-text-fill: #ffe4a4;
+    -fx-border-color: rgba(240, 191, 104, 0.75);
+    -fx-background-color: rgba(48, 36, 16, 0.9);
+}

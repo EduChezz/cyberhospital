@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CyberHospital: Iniciar JavaFX",
+      "type": "shell",
+      "command": "mvn",
+      "args": [
+        "javafx:run"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

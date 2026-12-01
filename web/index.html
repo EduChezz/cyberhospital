@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071311">
+  <title>CyberHospital — Centro de mando</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      background: #071311;
+      color: #e4f0e9;
+      font-synthesis: none;
+      --panel: #0c1c18;
+      --line: #244139;
+      --muted: #91aaa0;
+      --mint: #72f2bb;
+      --cyan: #6de7ef;
+      --red: #ff6d7f;
+      --amber: #f5c769;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 75% -15%, #174331 0, transparent 42%),
+        #071311;
+    }
+
+    button { font: inherit; }
+
+    .shell { max-width: 1320px; margin: auto; padding: 28px clamp(16px, 4vw, 48px) 48px; }
+
+    header, .heading, .panel-title, .stats, .actions, .patient-row, .event-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+    .brand { color: var(--mint); font: 600 13px "IBM Plex Mono", Consolas, monospace; letter-spacing: .16em; }
+    .connection { color: var(--muted); font: 12px "IBM Plex Mono", Consolas, monospace; }
+    .dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); }
+    .dot.error { background: var(--red); box-shadow: 0 0 12px var(--red); }
+    .heading { align-items: end; padding: 30px 0 22px; }
+    .eyebrow { margin: 0 0 8px; color: var(--cyan); font: 12px "IBM Plex Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 40px); line-height: 1.1; }
+    .subtitle { margin: 10px 0 0; color: var(--muted); }
+    .turn { color: var(--muted); font: 13px "IBM Plex Mono", Consolas, monospace; white-space: nowrap; }
+    .stats { justify-content: flex-start; flex-wrap: wrap; margin-bottom: 20px; }
+    .stat, .panel { border: 1px solid var(--line); background: linear-gradient(145deg, #10221c, var(--panel)); }
+    .stat { min-width: 145px; padding: 13px 16px; }
+    .stat-label { display: block; color: var(--muted); font: 11px "IBM Plex Mono", Consolas, monospace; text-transform: uppercase; }
+    .stat-value { display: block; margin-top: 5px; color: var(--mint); font-size: 23px; font-weight: 600; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 18px; }
+    .stack { display: grid; align-content: start; gap: 18px; }
+    .panel { padding: 20px; min-width: 0; }
+    .panel-title { justify-content: flex-start; margin: 0 0 15px; color: var(--mint); font: 600 12px "IBM Plex Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .1em; }
+    .phase { color: var(--cyan); font-size: 13px; }
+    .message { color: #d3e2da; line-height: 1.65; overflow-wrap: anywhere; }
+    .message.error { color: var(--red); }
+    .route { margin: 12px 0 0; color: var(--amber); font: 13px "IBM Plex Mono", Consolas, monospace; overflow-wrap: anywhere; }
+    .map {
+      overflow: auto;
+      margin: 0;
+      padding: 14px;
+      border: 1px solid #1d3830;
+      background: #07100e;
+      color: var(--mint);
+      font: 12px/1.45 "IBM Plex Mono", Consolas, monospace;
+    }
+    .patients, .events { display: grid; gap: 9px; }
+    .patient, .event { padding: 11px 12px; border: 1px solid #1d3830; background: #091713; }
+    .patient-name { font-weight: 600; }
+    .patient-meta, .event { color: var(--muted); font-size: 13px; }
+    .risk { color: var(--amber); font: 11px "IBM Plex Mono", Consolas, monospace; }
+    .actions { justify-content: flex-start; flex-wrap: wrap; margin-top: 16px; }
+    .action {
+      min-height: 40px;
+      padding: 9px 14px;
+      border: 1px solid #437060;
+      background: #122a21;
+      color: #e5f7ed;
+      cursor: pointer;
+    }
+    .action.primary { border-color: var(--mint); background: #164531; color: #f2fff8; }
+    .action:hover:not(:disabled) { border-color: var(--cyan); }
+    .action:disabled { cursor: wait; opacity: .55; }
+    .empty { color: var(--muted); font-size: 13px; }
+    .footer { margin-top: 22px; color: #6f8c80; font: 11px "IBM Plex Mono", Consolas, monospace; }
+    .header-tools { display: flex; align-items: center; gap: 16px; }
+    .sound-toggle { border: 1px solid var(--line); background: #10221c; color: var(--muted); padding: 7px 10px; cursor: pointer; }
+    .sound-toggle[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+    .phase-track { display: grid; grid-template-columns: repeat(7, minmax(100px, 1fr)); gap: 8px; overflow-x: auto; margin: 0 0 20px; padding: 0 0 8px; list-style: none; }
+    .phase-step { min-width: 100px; padding: 10px; border: 1px solid var(--line); color: var(--muted); font: 11px "IBM Plex Mono", Consolas, monospace; }
+    .phase-step strong { display: block; margin-bottom: 5px; color: #6f8c80; }
+    .phase-step.active { border-color: var(--cyan); color: var(--cyan); box-shadow: inset 0 -2px var(--cyan); }
+    .phase-step.active strong, .phase-step.done strong { color: var(--mint); }
+    .phase-step.done { border-color: #376351; color: #b7d8c8; }
+    .alert-banner { display: none; margin: 0 0 18px; padding: 13px 16px; border: 1px solid var(--red); background: #35171d; color: #ffd9df; line-height: 1.5; }
+    .alert-banner.visible { display: block; animation: alert-in .25s ease-out; }
+    @keyframes alert-in { from { transform: translateY(-5px); opacity: .4; } to { transform: translateY(0); opacity: 1; } }
+    .hospital-map-wrap { overflow: auto; padding: 12px; border: 1px solid #1d3830; background: #07100e; }
+    .hospital-map { display: grid; width: max-content; gap: 2px; margin: auto; }
+    .map-cell { position: relative; display: flex; width: 30px; height: 30px; align-items: center; justify-content: center; background: #14251e; color: #82a795; }
+    .map-cell.wall { background: #20352c; box-shadow: inset 0 0 0 1px #2c493b; }
+    .map-cell.door { background: #6a5830; color: #f5d477; }
+    .map-cell.room { background: #17362a; color: #a1d9b8; font: 10px "IBM Plex Mono", Consolas, monospace; }
+    .map-cell .sprite { position: absolute; z-index: 1; width: 27px; height: 27px; image-rendering: pixelated; filter: drop-shadow(0 2px 3px #000); }
+    .map-legend, .city-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; color: var(--muted); font: 11px "IBM Plex Mono", Consolas, monospace; }
+    .map-legend span, .city-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { display: inline-block; width: 10px; height: 10px; background: var(--mint); }
+    .sprite-legend { width: 22px; height: 22px; image-rendering: pixelated; }
+    .patient { transition: border-color .2s ease, transform .2s ease; }
+    .patient:hover { border-color: var(--cyan); transform: translateX(2px); }
+    .patient-vitals { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; color: var(--muted); font: 11px "IBM Plex Mono", Consolas, monospace; }
+    .heartbeat { color: var(--red); }
+    .pulse { display: inline-block; animation: pulse 1s infinite ease-in-out; }
+    @keyframes pulse { 50% { transform: scale(1.25); text-shadow: 0 0 10px var(--red); } }
+    .city-map { display: block; width: 100%; min-height: 280px; border: 1px solid #1d3830; background: #07100e; }
+    .city-edge { stroke: #365447; stroke-width: 3; }
+    .city-edge.route { stroke: var(--mint); stroke-width: 5; filter: drop-shadow(0 0 4px #72f2bb); }
+    .city-edge.pending { stroke: var(--amber); stroke-dasharray: 6 5; }
+    .city-node circle { fill: #10271e; stroke: #6c9e80; stroke-width: 2; }
+    .city-node.hospital circle { fill: #174531; stroke: var(--mint); }
+    .city-node.accident circle { fill: #421d24; stroke: var(--red); }
+    .city-node text { fill: #d7eee1; font: 11px "IBM Plex Mono", Consolas, monospace; text-anchor: middle; }
+    .ambulance-sprite { image-rendering: pixelated; filter: drop-shadow(0 0 5px #f5c769); }
+    .route-list { display: grid; gap: 8px; margin-top: 12px; }
+    .route-item { color: var(--muted); font-size: 12px; }
+    .route-item strong { color: var(--amber); }
+    .clinical-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .tree, .tree ul { margin: 0; padding-left: 18px; list-style: none; }
+    .tree { padding-left: 0; }
+    .tree li { position: relative; margin: 7px 0; color: #b7cfc2; font-size: 12px; }
+    .tree li::before { content: ""; position: absolute; left: -11px; top: 0; bottom: 0; border-left: 1px solid #315143; }
+    .tree-node { display: inline-block; padding: 5px 8px; border: 1px solid #29483a; background: #091713; }
+    .tree-node.current { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 10px #6de7ef33; }
+    .tree-branch { color: var(--muted); font: 10px "IBM Plex Mono", Consolas, monospace; }
+    .surgery-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; color: var(--muted); font: 11px "IBM Plex Mono", Consolas, monospace; }
+    .surgery-meta strong { color: var(--mint); }
+    .surgery-step { padding: 9px 10px; border-left: 2px solid #315143; color: var(--muted); font-size: 12px; }
+    .surgery-step.done { border-color: var(--mint); color: #c6e8d5; }
+    .surgery-step.current { border-color: var(--amber); color: var(--amber); background: #f5c76912; }
+    .tray { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .instrument { padding: 5px 8px; border: 1px solid #365447; color: var(--cyan); font: 11px "IBM Plex Mono", Consolas, monospace; }
+    dialog { width: min(700px, calc(100% - 24px)); max-height: 90vh; overflow: auto; border: 1px solid var(--amber); background: #0c1c18; color: #e4f0e9; box-shadow: 0 18px 70px #000b; }
+    dialog::backdrop { background: #020807c9; backdrop-filter: blur(3px); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .dialog-head h2 { margin: 0; color: var(--amber); font: 600 13px "IBM Plex Mono", Consolas, monospace; text-transform: uppercase; }
+    .dialog-close { border: 0; background: transparent; color: var(--muted); font-size: 24px; cursor: pointer; }
+    .dialog-copy { color: var(--muted); font-size: 13px; }
+    .dispatch-open { display: none; }
+
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: 1fr; }
+      .heading { align-items: start; flex-direction: column; }
+      .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat { min-width: 0; }
+      .clinical-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">CYBERHOSPITAL / OPERACIONES</div>
+      <div class="header-tools">
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false">Sonido: apagado</button>
+        <div class="connection" id="connection"><span class="dot"></span> Conectando al motor Java</div>
+      </div>
+    </header>
+
+    <section class="heading">
+      <div>
+        <p class="eyebrow">Centro de mando</p>
+        <h1>Hospital Central</h1>
+        <p class="subtitle" id="subtitle">Esperando el estado de la partida…</p>
+      </div>
+      <div class="turn">JORNADA <span id="jornada">—</span> · TURNO <span id="turno">—</span></div>
+    </section>
+
+    <section class="stats" aria-label="Resumen del hospital">
+      <div class="stat"><span class="stat-label">Supervivencia</span><strong class="stat-value"><span id="supervivencia">—</span>%</strong></div>
+      <div class="stat"><span class="stat-label">Pacientes en triaje</span><strong class="stat-value"><span id="triaje">—</span> / <span id="capacidad">—</span></strong></div>
+      <div class="stat"><span class="stat-label">Ambulancias</span><strong class="stat-value" id="ambulancias">—</strong></div>
+      <div class="stat"><span class="stat-label">Recursos</span><strong class="stat-value"><span id="nanobots">—</span> N · <span id="suero">—</span> S</strong></div>
+    </section>
+
+    <ol class="phase-track" id="phase-track" aria-label="Fases de la jornada">
+      <li class="phase-step" data-phase="1"><strong>01</strong>Despacho</li>
+      <li class="phase-step" data-phase="2"><strong>02</strong>Recepción</li>
+      <li class="phase-step" data-phase="3"><strong>03</strong>Diagnóstico</li>
+      <li class="phase-step" data-phase="4"><strong>04</strong>Traslado</li>
+      <li class="phase-step" data-phase="5"><strong>05</strong>Cirugía</li>
+      <li class="phase-step" data-phase="6"><strong>06</strong>Control global</li>
+      <li class="phase-step" data-phase="7"><strong>07</strong>Evaluación</li>
+    </ol>
+    <div class="alert-banner" id="alert-banner" role="alert" aria-live="assertive"></div>
+
+    <div class="layout">
+      <div class="stack">
+        <section class="panel" aria-labelledby="decision-title">
+          <div class="panel-title"><span class="dot"></span><span id="fase">Esperando</span></div>
+          <h2 id="decision-title">Decisión del turno</h2>
+          <div class="message" id="mensaje" aria-live="polite">Conectando…</div>
+          <p class="route" id="ruta" hidden></p>
+          <div class="actions" id="acciones"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Plano del hospital</h2>
+          <div class="hospital-map-wrap"><div class="hospital-map" id="mapa" role="grid" aria-label="Plano táctico del hospital"></div></div>
+          <div class="map-legend" id="hospital-legend"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Red de emergencias</h2>
+          <svg class="city-map" id="city-map" viewBox="0 0 520 360" role="img" aria-label="Mapa de distritos y rutas de ambulancias"></svg>
+          <div class="city-legend">
+            <span><i class="legend-swatch"></i> Ruta activa</span>
+            <span><i class="legend-swatch" style="background:var(--amber)"></i> Ruta propuesta</span>
+            <span>🚑 Ambulancia en tránsito</span>
+          </div>
+          <div class="route-list" id="viajes"></div>
+        </section>
+
+        <div class="clinical-grid">
+          <section class="panel">
+            <h2 class="panel-title">Árbol de diagnóstico</h2>
+            <div class="message" id="diagnostico">No hay diagnóstico pendiente.</div>
+            <div id="arbol-diagnostico"></div>
+          </section>
+          <section class="panel">
+            <h2 class="panel-title">Cirugía e instrumentos</h2>
+            <div id="cirugia"><p class="empty">Sin cirugía en curso.</p></div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h2 class="panel-title">Actividad reciente</h2>
+          <div class="events" id="eventos"><p class="empty">Los eventos aparecerán aquí.</p></div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="panel">
+          <h2 class="panel-title">Emergencias activas</h2>
+          <div class="patients" id="pacientes"><p class="empty">Sin pacientes activos.</p></div>
+        </section>
+        <section class="panel">
+          <h2 class="panel-title">Paciente en diagnóstico</h2>
+          <div class="message" id="diagnostico-paciente">No hay diagnóstico pendiente.</div>
+        </section>
+        <section class="panel">
+          <h2 class="panel-title">Equipo clínico</h2>
+          <div id="equipo-clinico" class="message">Cargando personal…</div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">MODO LOCAL · MOTOR DE JUEGO JAVA · ACTUALIZACIÓN CADA 500 MS</footer>
+  </main>
+
+  <dialog id="dispatch-modal" aria-labelledby="dispatch-title">
+    <div class="dialog-head">
+      <h2 id="dispatch-title">Despacho de ambulancia</h2>
+      <button class="dialog-close" id="dispatch-close" type="button" aria-label="Cerrar ventana">×</button>
+    </div>
+    <p class="dialog-copy" id="dispatch-copy">Revisa la ruta calculada y confirma el despacho.</p>
+    <svg class="city-map" id="dispatch-city-map" viewBox="0 0 520 360" role="img" aria-label="Ruta calculada para el despacho"></svg>
+    <p class="route" id="dispatch-route"></p>
+    <div class="actions" id="dispatch-actions"></div>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    let estadoWeb = null;
+    let enviando = false;
+    let consultando = false;
+
+    async function peticion(url, opciones) {
+      const respuesta = await fetch(url, opciones);
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.error || `Error HTTP ${respuesta.status}`);
+      return datos;
+    }
+
+    function agregarAccion(etiqueta, tipo, principal = false, pacienteId = null) {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = `action${principal ? " primary" : ""}`;
+      boton.textContent = etiqueta;
+      boton.disabled = enviando;
+      boton.addEventListener("click", () => void enviarAccion(tipo, pacienteId));
+      $("acciones").appendChild(boton);
+    }
+
+    async function enviarAccion(tipo, pacienteId) {
+      if (enviando) return;
+      enviando = true;
+      renderizarAcciones();
+      try {
+        const cuerpo = { type: tipo };
+        if (pacienteId) cuerpo.patientId = pacienteId;
+        await peticion("/api/accion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cuerpo)
+        });
+        await consultarEstado();
+      } catch (error) {
+        $("mensaje").textContent = error.message;
+        $("mensaje").classList.add("error");
+      } finally {
+        enviando = false;
+        renderizarAcciones();
+      }
+    }
+
+    function renderizarAcciones() {
+      $("acciones").replaceChildren();
+      if (!estadoWeb) return;
+      const estado = estadoWeb.estado;
+      const paciente = estado && estado.emergenciaEnFoco;
+      switch (estadoWeb.prompt) {
+        case "START_TURN":
+        case "PAUSE":
+          agregarAccion("Continuar", "continue", true);
+          break;
+        case "DISPATCH":
+          agregarAccion("Despachar ambulancia", "dispatch", true);
+          agregarAccion("Esperar", "wait_dispatch");
+          break;
+        case "TRIAGE":
+          agregarAccion("Atender siguiente", "triage", true);
+          agregarAccion("Omitir", "skip_triage");
+          break;
+        case "DIAGNOSIS":
+          agregarAccion("Sí", "diagnosis_yes", true);
+          agregarAccion("No", "diagnosis_no");
+          agregarAccion("Deshacer", "diagnosis_undo");
+          break;
+        case "SURGERY":
+          agregarAccion("Intentar finalizar", "surgery_finish", true);
+          agregarAccion("Continuar cirugía", "surgery_continue");
+          break;
+        case "CONTROL":
+          agregarAccion("Emergencia anterior", "cycle_previous");
+          agregarAccion("Siguiente emergencia", "cycle_next");
+          if (paciente) {
+            agregarAccion("Historial anterior", "history_previous", false, paciente.id);
+            agregarAccion("Historial siguiente", "history_next", false, paciente.id);
+          }
+          agregarAccion("Cerrar turno", "close_turn", true);
+          break;
+      }
+    }
+
+    function textoPaciente(paciente) {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "patient";
+      const nombre = document.createElement("div");
+      nombre.className = "patient-name";
+      nombre.textContent = paciente.nombre;
+      const detalle = document.createElement("div");
+      detalle.className = "patient-meta";
+      detalle.textContent = `${paciente.diagnostico || "Sin diagnóstico"} · vida ${paciente.vidaRestante} turno(s)`;
+      const riesgo = document.createElement("div");
+      riesgo.className = "risk";
+      riesgo.textContent = `GRAVEDAD ${paciente.gravedad}/10`;
+      tarjeta.append(nombre, detalle, riesgo);
+      return tarjeta;
+    }
+
+    function renderizar(web) {
+      estadoWeb = web;
+      const estado = web.estado;
+      $("connection").innerHTML = '<span class="dot"></span> Conectado · motor Java';
+      $("subtitle").textContent = estado && estado.juegoTerminado
+        ? "La partida ha terminado."
+        : "Las decisiones se resuelven en el motor del juego.";
+      $("jornada").textContent = estado ? String(estado.jornada).padStart(2, "0") : "—";
+      $("turno").textContent = estado ? String(estado.turnoActual).padStart(2, "0") : "—";
+      $("fase").textContent = web.fase || "En espera";
+      $("mensaje").textContent = web.error || web.mensaje || "Esperando una decisión.";
+      $("mensaje").classList.toggle("error", Boolean(web.error));
+      $("supervivencia").textContent = estado ? String(Math.round(estado.tasaSupervivencia * 100)) : "—";
+      $("triaje").textContent = estado ? String(estado.pacientesEnTriaje) : "—";
+      $("capacidad").textContent = estado ? String(estado.capacidadTriaje) : "—";
+      $("ambulancias").textContent = estado ? String(estado.ambulanciasDisponibles) : "—";
+      $("nanobots").textContent = estado ? String(estado.stockNanobots) : "—";
+      $("suero").textContent = estado ? String(estado.stockSuero) : "—";
+      $("mapa").textContent = estado ? (estado.planoPiso || []).join("\n") : "Esperando plano…";
+
+      const ruta = $("ruta");
+      if (web.despacho) {
+        ruta.hidden = false;
+        ruta.textContent = `Ruta: ${(web.despacho.ruta || []).join(" → ")} · ${web.despacho.minutos} min · ${web.despacho.turnos} turno(s)`;
+      } else {
+        ruta.hidden = true;
+        ruta.textContent = "";
+      }
+
+      const pacientes = $("pacientes");
+      pacientes.replaceChildren();
+      const activos = estado ? estado.pacientesActivos || [] : [];
+      if (activos.length) activos.forEach((paciente) => pacientes.appendChild(textoPaciente(paciente)));
+      else {
+        const vacio = document.createElement("p");
+        vacio.className = "empty";
+        vacio.textContent = "Sin pacientes activos.";
+        pacientes.appendChild(vacio);
+      }
+
+      const pacienteDiagnostico = estado && estado.pacienteEnDiagnostico;
+      $("diagnostico").textContent = pacienteDiagnostico
+        ? `${pacienteDiagnostico.nombre}: ${estado.preguntaDiagnostico || "Revisando diagnóstico"}`
+        : "No hay diagnóstico pendiente.";
+
+      const eventos = $("eventos");
+      eventos.replaceChildren();
+      if (web.eventos && web.eventos.length) {
+        web.eventos.slice(0, 8).forEach((evento) => {
+          const item = document.createElement("div");
+          item.className = "event";
+          item.textContent = evento;
+          eventos.appendChild(item);
+        });
+      } else {
+        const vacio = document.createElement("p");
+        vacio.className = "empty";
+        vacio.textContent = "Los eventos aparecerán aquí.";
+        eventos.appendChild(vacio);
+      }
+      renderizarAcciones();
+    }
+
+    async function consultarEstado() {
+      if (consultando) return;
+      consultando = true;
+      try {
+        renderizar(await peticion("/api/estado"));
+      } catch (error) {
+        $("connection").innerHTML = '<span class="dot error"></span> Servidor desconectado';
+        $("mensaje").textContent = error.message;
+        $("mensaje").classList.add("error");
+      } finally {
+        consultando = false;
+      }
+    }
+
+    void consultarEstado();
+    setInterval(() => void consultarEstado(), 500);
+  </script>
+  <script>
+    const COLORES_PIXEL = {
+      "1": "#e9f2da",
+      "2": "#e7ae82",
+      "3": "#48c4bd",
+      "4": "#70efb4",
+      "5": "#25332d",
+      "6": "#ff6d7f"
+    };
+    const PATRONES = {
+      cirujano: [".1111...", ".1221...", "..222...", "..333...", ".33333..", ".3.3.3..", ".3...3..", "........"],
+      enfermero: ["..111...", ".11211..", "..222...", ".33333..", "..344...", "..333...", "..3.3...", "........"],
+      paciente: ["..111...", ".12221..", "..222...", ".66666..", ".33333..", ".3.3.3..", "........", "........"],
+      ambulancia: ["............", "..111.......", "..111.2222..", ".2222222222.", ".2333422222.", ".2222222222.", "..5....5....", "............"]
+    };
+    const POSICIONES_CIUDAD = {
+      HC: [260, 175],
+      DN: [175, 65],
+      ZI: [405, 90],
+      DS: [95, 275],
+      ZR: [270, 300],
+      CA: [435, 255]
+    };
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let audioContext = null;
+    let ultimoEventoAlerta = "";
+    let despachoDescartado = false;
+
+    function crearSprite(tipo, etiqueta) {
+      const patron = PATRONES[tipo];
+      const canvas = document.createElement("canvas");
+      canvas.width = patron[0].length;
+      canvas.height = patron.length;
+      canvas.className = "sprite";
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", etiqueta);
+      canvas.title = etiqueta;
+      const ctx = canvas.getContext("2d");
+      patron.forEach((fila, y) => [...fila].forEach((color, x) => {
+        if (color !== ".") {
+          ctx.fillStyle = COLORES_PIXEL[color];
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }));
+      return canvas;
+    }
+
+    function posicionTexto(posicion) {
+      return posicion ? `${posicion.fila + 1}, ${posicion.columna + 1}` : "—";
+    }
+
+    function renderizarHospital(estado) {
+      const mapa = $("mapa");
+      mapa.replaceChildren();
+      const plano = estado && estado.planoPiso || [];
+      const ancho = plano.length ? plano[0].length : 0;
+      mapa.style.gridTemplateColumns = `repeat(${ancho}, 30px)`;
+      const ocupantes = new Map();
+      const ubicar = (persona, tipo, nombre) => {
+        if (!persona || !persona.posicion) return;
+        const key = `${persona.posicion.fila}:${persona.posicion.columna}`;
+        if (!ocupantes.has(key)) ocupantes.set(key, []);
+        ocupantes.get(key).push({ tipo, nombre });
+      };
+      ubicar(estado.cirujano, "cirujano", "Cirujano");
+      ubicar(estado.enfermero, "enfermero", "Enfermero");
+      (estado.pacientesActivos || []).forEach((paciente) => ubicar(paciente, "paciente", paciente.nombre));
+
+      plano.forEach((fila, y) => [...fila].forEach((celda, x) => {
+        const tile = document.createElement("div");
+        tile.className = "map-cell";
+        tile.setAttribute("role", "gridcell");
+        if (celda === "#") tile.classList.add("wall");
+        else if (celda === "+") {
+          tile.classList.add("door");
+          tile.textContent = "+";
+          tile.setAttribute("aria-label", "Puerta");
+        } else if (["Q", "T", "F", "E"].includes(celda)) {
+          tile.classList.add("room");
+          tile.textContent = celda;
+          tile.setAttribute("aria-label", ({ Q: "Quirófano", T: "Triaje", F: "Farmacia", E: "Estación de enfermería" })[celda]);
+        } else {
+          tile.setAttribute("aria-label", `Pasillo, fila ${y + 1}, columna ${x + 1}`);
+        }
+        (ocupantes.get(`${y}:${x}`) || []).forEach((ocupante) => {
+          tile.appendChild(crearSprite(ocupante.tipo, ocupante.nombre));
+          tile.classList.add("occupied");
+        });
+        mapa.appendChild(tile);
+      }));
+      const leyenda = $("hospital-legend");
+      leyenda.replaceChildren();
+      [["cirujano", "Cirujano"], ["enfermero", "Enfermero"], ["paciente", "Paciente"]].forEach(([tipo, nombre]) => {
+        const item = document.createElement("span");
+        const sprite = crearSprite(tipo, nombre);
+        sprite.classList.remove("sprite");
+        sprite.classList.add("sprite-legend");
+        item.append(sprite, document.createTextNode(nombre));
+        leyenda.appendChild(item);
+      });
+    }
+
+    function elementoSvg(nombre, atributos, contenido) {
+      const elemento = document.createElementNS(SVG_NS, nombre);
+      Object.entries(atributos || {}).forEach(([clave, valor]) => elemento.setAttribute(clave, String(valor)));
+      if (contenido !== undefined) elemento.textContent = contenido;
+      return elemento;
+    }
+
+    function coordenadaDistrito(id, ancla) {
+      if (id !== "ACC") return POSICIONES_CIUDAD[id] || POSICIONES_CIUDAD.HC;
+      const base = POSICIONES_CIUDAD[ancla] || POSICIONES_CIUDAD.HC;
+      return [base[0] + 30, base[1] - 25];
+    }
+
+    function trazarRuta(svg, ruta, ancla, clase, pacienteId) {
+      if (!ruta || ruta.length < 2) return null;
+      const normalizada = ruta.map((id) => id === "ACC" ? `ACC-${pacienteId || ancla}` : id);
+      const coordenadas = normalizada.map((id) => coordenadaDistrito(id.startsWith("ACC-") ? "ACC" : id, ancla));
+      for (let i = 0; i < coordenadas.length - 1; i++) {
+        svg.appendChild(elementoSvg("line", {
+          x1: coordenadas[i][0], y1: coordenadas[i][1],
+          x2: coordenadas[i + 1][0], y2: coordenadas[i + 1][1],
+          class: `city-edge ${clase}`
+        }));
+      }
+      return coordenadas[coordenadas.length - 1];
+    }
+
+    function dibujarCiudad(idSvg, estado) {
+      const svg = $(idSvg);
+      if (!svg) return;
+      svg.replaceChildren();
+      const conexiones = estado && estado.conexionesCiudad || [];
+      const distritos = estado && estado.distritosCiudad || [];
+      const dibujadas = new Set();
+      conexiones.forEach((conexion) => {
+        const clave = [conexion.origenId, conexion.destinoId].sort().join(":");
+        if (dibujadas.has(clave)) return;
+        dibujadas.add(clave);
+        const origen = POSICIONES_CIUDAD[conexion.origenId];
+        const destino = POSICIONES_CIUDAD[conexion.destinoId];
+        if (!origen || !destino) return;
+        svg.appendChild(elementoSvg("line", {
+          x1: origen[0], y1: origen[1], x2: destino[0], y2: destino[1], class: "city-edge"
+        }));
+      });
+
+      const accidentes = [];
+      if (estado && estado.accidentePendiente) {
+        accidentes.push({
+          id: estado.accidentePendiente.pacienteId,
+          distritoId: estado.accidentePendiente.distritoId,
+          ruta: estado.rutaDespacho || [],
+          pendiente: true
+        });
+      }
+      (estado && estado.ambulanciasEnCamino || []).forEach((viaje) => accidentes.push({
+        id: viaje.pacienteId, distritoId: viaje.distritoId, ruta: viaje.ruta || [], pendiente: false
+      }));
+      accidentes.forEach((accidente) => {
+        const final = trazarRuta(svg, accidente.ruta, accidente.distritoId,
+          accidente.pendiente ? "pending" : "route", accidente.id);
+        if (final && !accidente.pendiente) {
+          const sprite = document.createElement("canvas");
+          sprite.width = PATRONES.ambulancia[0].length;
+          sprite.height = PATRONES.ambulancia.length;
+          sprite.className = "ambulance-sprite";
+          const ctx = sprite.getContext("2d");
+          PATRONES.ambulancia.forEach((fila, y) => [...fila].forEach((color, x) => {
+            if (color !== ".") {
+              ctx.fillStyle = COLORES_PIXEL[color];
+              ctx.fillRect(x, y, 1, 1);
+            }
+          }));
+          const image = elementoSvg("image", {
+            x: final[0] - 16, y: final[1] - 9, width: 32, height: 22,
+            class: "ambulance-sprite", href: sprite.toDataURL(), "aria-label": `Ambulancia para ${accidente.id}`
+          });
+          svg.appendChild(image);
+        }
+      });
+
+      distritos.forEach((distrito) => {
+        const point = POSICIONES_CIUDAD[distrito.id];
+        if (!point) return;
+        const grupo = elementoSvg("g", {
+          class: `city-node${distrito.centroMedico ? " hospital" : ""}`,
+          transform: `translate(${point[0]} ${point[1]})`
+        });
+        grupo.appendChild(elementoSvg("circle", { r: distrito.centroMedico ? 17 : 14 }));
+        grupo.appendChild(elementoSvg("text", { y: 4 }, distrito.id));
+        grupo.appendChild(elementoSvg("title", {}, distrito.nombre));
+        svg.appendChild(grupo);
+      });
+      accidentes.forEach((accidente) => {
+        const point = coordenadaDistrito("ACC", accidente.distritoId);
+        const grupo = elementoSvg("g", {
+          class: "city-node accident", transform: `translate(${point[0]} ${point[1]})`
+        });
+        grupo.appendChild(elementoSvg("circle", { r: 11 }));
+        grupo.appendChild(elementoSvg("text", { y: 4 }, "!"));
+        svg.appendChild(grupo);
+      });
+    }
+
+    function renderizarViajes(estado) {
+      const contenedor = $("viajes");
+      contenedor.replaceChildren();
+      const viajes = estado && estado.ambulanciasEnCamino || [];
+      if (!viajes.length) {
+        const texto = document.createElement("p");
+        texto.className = "empty";
+        texto.textContent = "No hay ambulancias en tránsito.";
+        contenedor.appendChild(texto);
+        return;
+      }
+      viajes.forEach((viaje) => {
+        const fila = document.createElement("div");
+        fila.className = "route-item";
+        const restante = Math.max(0, viaje.turnosRestantes);
+        fila.innerHTML = "";
+        const negrita = document.createElement("strong");
+        negrita.textContent = `🚑 ${viaje.paciente}`;
+        fila.append(negrita, document.createTextNode(` · ${viaje.distrito} · ${restante}/${viaje.turnosTotales} turnos`));
+        contenedor.appendChild(fila);
+      });
+    }
+
+    function crearNodoArbol(nodo, enDiagnostico) {
+      const item = document.createElement("li");
+      const texto = nodo.pregunta || nodo.diagnostico || "Nodo";
+      const contenido = document.createElement("span");
+      contenido.className = `tree-node${enDiagnostico && nodo.actual ? " current" : ""}`;
+      contenido.textContent = texto;
+      item.appendChild(contenido);
+      const ramas = [
+        ["Sí", nodo.si],
+        ["No", nodo.no]
+      ].filter(([, hijo]) => hijo);
+      if (ramas.length) {
+        const lista = document.createElement("ul");
+        ramas.forEach(([etiqueta, hijo]) => {
+          const rama = document.createElement("li");
+          const rotulo = document.createElement("span");
+          rotulo.className = "tree-branch";
+          rotulo.textContent = `${etiqueta} → `;
+          rama.append(rotulo, crearNodoArbol(hijo, enDiagnostico));
+          lista.appendChild(rama);
+        });
+        item.appendChild(lista);
+      }
+      return item;
+    }
+
+    function renderizarArbol(estado, web) {
+      const contenedor = $("arbol-diagnostico");
+      contenedor.replaceChildren();
+      const nodo = estado && estado.arbolDiagnostico;
+      if (!nodo) {
+        const vacio = document.createElement("p");
+        vacio.className = "empty";
+        vacio.textContent = "Árbol diagnóstico no disponible.";
+        contenedor.appendChild(vacio);
+        return;
+      }
+      const lista = document.createElement("ul");
+      lista.className = "tree";
+      lista.appendChild(crearNodoArbol(nodo, web.prompt === "DIAGNOSIS"));
+      contenedor.appendChild(lista);
+    }
+
+    function renderizarCirugia(estado) {
+      const contenedor = $("cirugia");
+      contenedor.replaceChildren();
+      if (!estado || !estado.protocoloCirugia || !estado.protocoloCirugia.length) {
+        const vacio = document.createElement("p");
+        vacio.className = "empty";
+        vacio.textContent = "Sin cirugía en curso.";
+        contenedor.appendChild(vacio);
+      } else {
+        const pasos = estado.protocoloCirugia;
+        const meta = document.createElement("div");
+        meta.className = "surgery-meta";
+        const energia = document.createElement("span");
+        energia.innerHTML = `Energía del cirujano: <strong>${estado.cirujano ? estado.cirujano.energia : "—"}%</strong>`;
+        const actual = document.createElement("span");
+        actual.innerHTML = `Paso actual: <strong>${estado.pasoCirugiaActual || "—"}</strong>`;
+        meta.append(energia, actual);
+        contenedor.appendChild(meta);
+        pasos.forEach((paso) => {
+          const fila = document.createElement("div");
+          fila.className = `surgery-step${paso.completado ? " done" : ""}${paso.actual ? " current" : ""}`;
+          fila.textContent = `${paso.completado ? "✓" : paso.actual ? "›" : "·"} ${paso.descripcion}`;
+          contenedor.appendChild(fila);
+        });
+      }
+      const titulo = document.createElement("div");
+      titulo.className = "patient-meta";
+      titulo.style.marginTop = "14px";
+      titulo.textContent = "Bandeja de instrumentos";
+      contenedor.appendChild(titulo);
+      const bandeja = document.createElement("div");
+      bandeja.className = "tray";
+      (estado && estado.bandejaInstrumentos || []).forEach((instrumento) => {
+        const pieza = document.createElement("span");
+        pieza.className = "instrument";
+        pieza.textContent = instrumento;
+        bandeja.appendChild(pieza);
+      });
+      if (!bandeja.childElementCount) {
+        const sinInstrumentos = document.createElement("span");
+        sinInstrumentos.className = "empty";
+        sinInstrumentos.textContent = "Bandeja vacía";
+        bandeja.appendChild(sinInstrumentos);
+      }
+      contenedor.appendChild(bandeja);
+      if (estado && estado.ultimoInstrumento) {
+        const ultimo = document.createElement("p");
+        ultimo.className = "route";
+        ultimo.textContent = `Último instrumento usado: ${estado.ultimoInstrumento}`;
+        contenedor.appendChild(ultimo);
+      }
+    }
+
+    function renderizarEquipo(estado) {
+      const contenedor = $("equipo-clinico");
+      const filas = [
+        ["Cirujano", estado && estado.cirujano],
+        ["Enfermero", estado && estado.enfermero]
+      ];
+      contenedor.replaceChildren();
+      filas.forEach(([rol, persona]) => {
+        const fila = document.createElement("p");
+        fila.className = "patient-meta";
+        if (!persona) fila.textContent = `${rol}: —`;
+        else {
+          const energia = persona.energia === undefined ? "" : ` · energía ${persona.energia}%`;
+          const trasladando = persona.trasladando ? " · trasladando paciente" : "";
+          fila.textContent = `${rol}: ${persona.nombre} · posición ${posicionTexto(persona.posicion)}${energia}${trasladando}`;
+        }
+        contenedor.appendChild(fila);
+      });
+    }
+
+    function reproducirAlerta() {
+      if (!audioContext || audioContext.state === "closed") return;
+      const oscilador = audioContext.createOscillator();
+      const volumen = audioContext.createGain();
+      oscilador.type = "square";
+      oscilador.frequency.value = 660;
+      volumen.gain.setValueAtTime(0.0001, audioContext.currentTime);
+      volumen.gain.exponentialRampToValueAtTime(0.08, audioContext.currentTime + 0.02);
+      volumen.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.22);
+      oscilador.connect(volumen);
+      volumen.connect(audioContext.destination);
+      oscilador.start();
+      oscilador.stop(audioContext.currentTime + 0.23);
+    }
+
+    function actualizarAlerta(web) {
+      const banner = $("alert-banner");
+      const alerta = web.alerta || "";
+      banner.textContent = alerta ? `⚠ ALERTA CLÍNICA · ${alerta}` : "";
+      banner.classList.toggle("visible", Boolean(alerta));
+      if (alerta && alerta !== ultimoEventoAlerta) reproducirAlerta();
+      ultimoEventoAlerta = alerta;
+    }
+
+    function actualizarFases(fase) {
+      const actual = Number((fase || "").match(/^([1-7])\./)?.[1] || 0);
+      document.querySelectorAll(".phase-step").forEach((paso) => {
+        const indice = Number(paso.dataset.phase);
+        paso.classList.toggle("active", indice === actual);
+        paso.classList.toggle("done", actual > 0 && indice < actual);
+      });
+    }
+
+    function renderizarPaciente(paciente) {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "patient";
+      const nombre = document.createElement("div");
+      nombre.className = "patient-name";
+      nombre.textContent = paciente.nombre;
+      const detalle = document.createElement("div");
+      detalle.className = "patient-meta";
+      detalle.textContent = `${paciente.diagnostico || "Sin diagnóstico"} · vida ${paciente.vidaRestante} turno(s)`;
+      const gravedad = document.createElement("div");
+      gravedad.className = "risk";
+      gravedad.textContent = `GRAVEDAD ${paciente.gravedad}/10`;
+      const vitales = document.createElement("div");
+      vitales.className = "patient-vitals";
+      const pulso = document.createElement("span");
+      pulso.className = "heartbeat";
+      pulso.innerHTML = `<span class="pulse">♥</span> ${paciente.ritmoCardiaco > 0 ? `${paciente.ritmoCardiaco} lpm` : "pulso sin registrar"}`;
+      const lugar = document.createElement("span");
+      lugar.textContent = `POS ${posicionTexto(paciente.posicion)}`;
+      vitales.append(pulso, lugar);
+      tarjeta.append(nombre, detalle, gravedad, vitales);
+      return tarjeta;
+    }
+
+    function agregarAccion(etiqueta, tipo, principal = false, pacienteId = null, destino = "acciones") {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = `action${principal ? " primary" : ""}`;
+      boton.textContent = etiqueta;
+      boton.disabled = enviando;
+      boton.addEventListener("click", () => void enviarAccion(tipo, pacienteId));
+      $(destino).appendChild(boton);
+    }
+
+    function renderizarAcciones() {
+      const acciones = $("acciones");
+      acciones.replaceChildren();
+      if (!estadoWeb) return;
+      const estado = estadoWeb.estado;
+      const paciente = estado && estado.emergenciaEnFoco;
+      switch (estadoWeb.prompt) {
+        case "START_TURN":
+        case "PAUSE":
+          agregarAccion("Continuar", "continue", true);
+          break;
+        case "DISPATCH":
+          {
+            const abrir = document.createElement("button");
+            abrir.type = "button";
+            abrir.className = "action primary";
+            abrir.textContent = "Abrir ventana de despacho";
+            abrir.addEventListener("click", () => {
+              despachoDescartado = false;
+              $("dispatch-modal").showModal();
+            });
+            acciones.appendChild(abrir);
+          }
+          agregarAccion("Esperar", "wait_dispatch");
+          break;
+        case "TRIAGE":
+          agregarAccion("Atender siguiente", "triage", true);
+          agregarAccion("Omitir", "skip_triage");
+          break;
+        case "DIAGNOSIS":
+          agregarAccion("Sí", "diagnosis_yes", true);
+          agregarAccion("No", "diagnosis_no");
+          agregarAccion("Deshacer", "diagnosis_undo");
+          break;
+        case "SURGERY":
+          agregarAccion("Intentar finalizar", "surgery_finish", true);
+          agregarAccion("Continuar cirugía", "surgery_continue");
+          break;
+        case "CONTROL":
+          agregarAccion("Emergencia anterior", "cycle_previous");
+          agregarAccion("Siguiente emergencia", "cycle_next");
+          if (paciente) {
+            agregarAccion("Historial anterior", "history_previous", false, paciente.id);
+            agregarAccion("Historial siguiente", "history_next", false, paciente.id);
+          }
+          agregarAccion("Cerrar turno", "close_turn", true);
+          break;
+      }
+    }
+
+    function renderizarModalDespacho(web) {
+      const modal = $("dispatch-modal");
+      const estado = web.estado;
+      const abierto = web.prompt === "DISPATCH";
+      $("dispatch-actions").replaceChildren();
+      if (abierto) {
+        const despacho = web.despacho;
+        const accidente = estado && estado.accidentePendiente;
+        $("dispatch-copy").textContent = accidente
+          ? `${accidente.paciente} · ${accidente.distrito} · gravedad ${accidente.gravedad}/10`
+          : "Revisa la ruta calculada y confirma el despacho.";
+        $("dispatch-route").textContent = despacho
+          ? `Ruta más corta: ${(despacho.ruta || []).join(" → ")} · ${despacho.minutos} min · ${despacho.turnos} turno(s)`
+          : "No se encontró una ruta disponible.";
+        dibujarCiudad("dispatch-city-map", estado);
+        agregarAccion("Confirmar despacho", "dispatch", true, null, "dispatch-actions");
+        agregarAccion("Cancelar despacho", "wait_dispatch", false, null, "dispatch-actions");
+        if (!modal.open && !despachoDescartado) modal.showModal();
+      } else if (modal.open) {
+        despachoDescartado = false;
+        modal.close();
+      }
+    }
+
+    function renderizar(web) {
+      estadoWeb = web;
+      const estado = web.estado;
+      $("connection").innerHTML = '<span class="dot"></span> Conectado · motor Java';
+      $("subtitle").textContent = estado && estado.juegoTerminado
+        ? "La partida ha terminado."
+        : "Las decisiones se resuelven en el motor del juego.";
+      $("jornada").textContent = estado ? String(estado.jornada).padStart(2, "0") : "—";
+      $("turno").textContent = estado ? String(estado.turnoActual).padStart(2, "0") : "—";
+      $("fase").textContent = web.fase || "En espera";
+      $("mensaje").textContent = web.error || web.mensaje || "Esperando una decisión.";
+      $("mensaje").classList.toggle("error", Boolean(web.error));
+      $("supervivencia").textContent = estado ? String(Math.round(estado.tasaSupervivencia * 100)) : "—";
+      $("triaje").textContent = estado ? String(estado.pacientesEnTriaje) : "—";
+      $("capacidad").textContent = estado ? String(estado.capacidadTriaje) : "—";
+      $("ambulancias").textContent = estado ? String(estado.ambulanciasDisponibles) : "—";
+      $("nanobots").textContent = estado ? String(estado.stockNanobots) : "—";
+      $("suero").textContent = estado ? String(estado.stockSuero) : "—";
+      actualizarFases(web.fase);
+      actualizarAlerta(web);
+      renderizarHospital(estado);
+      dibujarCiudad("city-map", estado);
+      renderizarViajes(estado);
+      renderizarEquipo(estado);
+      renderizarArbol(estado, web);
+      renderizarCirugia(estado);
+
+      const ruta = $("ruta");
+      if (web.despacho) {
+        ruta.hidden = false;
+        ruta.textContent = `Ruta: ${(web.despacho.ruta || []).join(" → ")} · ${web.despacho.minutos} min · ${web.despacho.turnos} turno(s)`;
+      } else {
+        ruta.hidden = true;
+        ruta.textContent = "";
+      }
+
+      const pacientes = $("pacientes");
+      pacientes.replaceChildren();
+      const activos = estado && estado.pacientesActivos || [];
+      if (activos.length) activos.forEach((paciente) => pacientes.appendChild(renderizarPaciente(paciente)));
+      else {
+        const vacio = document.createElement("p");
+        vacio.className = "empty";
+        vacio.textContent = "Sin pacientes activos.";
+        pacientes.appendChild(vacio);
+      }
+
+      const pacienteDiagnostico = estado && estado.pacienteEnDiagnostico;
+      $("diagnostico").textContent = pacienteDiagnostico
+        ? `${pacienteDiagnostico.nombre}: ${estado.preguntaDiagnostico || "Revisando diagnóstico"}`
+        : "Árbol clínico de referencia; se marca la pregunta activa durante el diagnóstico.";
+      $("diagnostico-paciente").textContent = pacienteDiagnostico
+        ? `${pacienteDiagnostico.nombre}: ${estado.preguntaDiagnostico || "Revisando diagnóstico"}`
+        : "No hay diagnóstico pendiente.";
+
+      const eventos = $("eventos");
+      eventos.replaceChildren();
+      if (web.eventos && web.eventos.length) {
+        web.eventos.slice(0, 8).forEach((evento) => {
+          const item = document.createElement("div");
+          item.className = "event";
+          item.textContent = evento;
+          eventos.appendChild(item);
+        });
+      } else {
+        const vacio = document.createElement("p");
+        vacio.className = "empty";
+        vacio.textContent = "Los eventos aparecerán aquí.";
+        eventos.appendChild(vacio);
+      }
+      renderizarAcciones();
+      renderizarModalDespacho(web);
+    }
+
+    async function consultarEstado() {
+      if (consultando) return;
+      consultando = true;
+      try {
+        renderizar(await peticion("/api/estado"));
+      } catch (error) {
+        $("connection").innerHTML = '<span class="dot error"></span> Servidor desconectado';
+        $("mensaje").textContent = error.message;
+        $("mensaje").classList.add("error");
+      } finally {
+        consultando = false;
+      }
+    }
+
+    $("dispatch-close").addEventListener("click", () => {
+      despachoDescartado = true;
+      $("dispatch-modal").close();
+    });
+    $("dispatch-modal").addEventListener("cancel", (evento) => {
+      evento.preventDefault();
+      despachoDescartado = true;
+      $("dispatch-modal").close();
+    });
+    $("sound-toggle").addEventListener("click", async () => {
+      const boton = $("sound-toggle");
+      if (!audioContext || audioContext.state === "closed") {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          boton.textContent = "Sonido no disponible";
+          boton.disabled = true;
+          return;
+        }
+        audioContext = new AudioContextClass();
+      }
+      if (audioContext.state === "suspended") await audioContext.resume();
+      const activar = boton.getAttribute("aria-pressed") !== "true";
+      boton.setAttribute("aria-pressed", String(activar));
+      boton.textContent = `Sonido: ${activar ? "encendido" : "apagado"}`;
+      if (!activar) {
+        await audioContext.suspend();
+      } else {
+        const tono = audioContext.createOscillator();
+        const volumen = audioContext.createGain();
+        volumen.gain.value = 0.025;
+        tono.frequency.value = 440;
+        tono.connect(volumen);
+        volumen.connect(audioContext.destination);
+        tono.start();
+        tono.stop(audioContext.currentTime + 0.08);
+      }
+    });
+  </script>
+</body>
+</html>
